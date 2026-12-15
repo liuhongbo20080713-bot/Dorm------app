@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { ProposalResponse, Roommate, WishItem, WishType } from '../types';
+import { CommentSection } from './CommentSection';
 
 interface WishTabProps {
   roommates: Roommate[];
@@ -34,6 +35,8 @@ interface WishTabProps {
   onPromoteToUpcoming: (wishId: string, date: string, time: string) => boolean;
   onCompleteToDiary: (wish: WishItem) => void;
   onDeleteWish: (wishId: string) => void;
+  onAddComment: (wishId: string, text: string) => void;
+  onDeleteComment: (wishId: string, commentId: string) => void;
 }
 
 export function getStartOfThisWeekMs(): number {
@@ -87,6 +90,8 @@ export const WishTab: React.FC<WishTabProps> = ({
   onPromoteToUpcoming,
   onCompleteToDiary,
   onDeleteWish,
+  onAddComment,
+  onDeleteComment,
 }) => {
   const [subTab, setSubTab] = useState<WishType>('upcoming');
   const [modalOpen, setModalOpen] = useState(false);
@@ -460,6 +465,15 @@ export const WishTab: React.FC<WishTabProps> = ({
                   </div>
                 </>
               )}
+
+              <CommentSection
+                comments={item.comments ?? []}
+                roommates={roommates}
+                currentUserId={currentUserId}
+                isAdmin={isAdmin}
+                onAddComment={(txt) => onAddComment(item.id, txt)}
+                onDeleteComment={(cid) => onDeleteComment(item.id, cid)}
+              />
             </div>
           );
         })

@@ -330,6 +330,38 @@ export default function App() {
     }));
   };
 
+  const handleAddActivityComment = (activityId: string, text: string) => {
+    const newComment = {
+      id: `cmt-${Date.now()}`,
+      authorId: currentUser.id,
+      text,
+      createdAt: Date.now(),
+    };
+    setData((prev) => ({
+      ...prev,
+      activities: prev.activities.map((act) =>
+        act.id === activityId
+          ? { ...act, comments: [...(act.comments ?? []), newComment] }
+          : act,
+      ),
+    }));
+  };
+
+  const handleDeleteActivityComment = (activityId: string, commentId: string) => {
+    setData((prev) => ({
+      ...prev,
+      activities: prev.activities.map((act) => {
+        if (act.id !== activityId) return act;
+        const target = (act.comments ?? []).find((c) => c.id === commentId);
+        if (!target || (!isAdmin && target.authorId !== currentUser.id)) return act;
+        return {
+          ...act,
+          comments: (act.comments ?? []).filter((c) => c.id !== commentId),
+        };
+      }),
+    }));
+  };
+
   const handleAddWish = (item: Omit<WishItem, 'id' | 'createdAt' | 'done'>) => {
     if (item.type === 'upcoming' && weeklyUsed >= data.settings.weeklyProposalLimit) {
       showToast('本周发起活动预告次数已达上限');
@@ -477,6 +509,36 @@ export default function App() {
       wishes: prev.wishes.filter((w) => w.id !== wishId),
     }));
     showToast('已移除');
+  };
+
+  const handleAddWishComment = (wishId: string, text: string) => {
+    const newComment = {
+      id: `wcmt-${Date.now()}`,
+      authorId: currentUser.id,
+      text,
+      createdAt: Date.now(),
+    };
+    setData((prev) => ({
+      ...prev,
+      wishes: prev.wishes.map((w) =>
+        w.id === wishId ? { ...w, comments: [...(w.comments ?? []), newComment] } : w,
+      ),
+    }));
+  };
+
+  const handleDeleteWishComment = (wishId: string, commentId: string) => {
+    setData((prev) => ({
+      ...prev,
+      wishes: prev.wishes.map((w) => {
+        if (w.id !== wishId) return w;
+        const target = (w.comments ?? []).find((c) => c.id === commentId);
+        if (!target || (!isAdmin && target.authorId !== currentUser.id)) return w;
+        return {
+          ...w,
+          comments: (w.comments ?? []).filter((c) => c.id !== commentId),
+        };
+      }),
+    }));
   };
 
   const handleAddCourse = (course: Omit<CourseItem, 'id'>) => {
@@ -686,6 +748,8 @@ export default function App() {
               onUpdateActivity={handleUpdateActivity}
               onDeleteActivity={handleDeleteActivity}
               onToggleParticipant={handleToggleParticipant}
+              onAddComment={handleAddActivityComment}
+              onDeleteComment={handleDeleteActivityComment}
             />
           )}
 
@@ -705,6 +769,8 @@ export default function App() {
               onPromoteToUpcoming={handlePromoteToUpcoming}
               onCompleteToDiary={handleCompleteToDiary}
               onDeleteWish={handleDeleteWish}
+              onAddComment={handleAddWishComment}
+              onDeleteComment={handleDeleteWishComment}
             />
           )}
 

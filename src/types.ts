@@ -14,6 +14,13 @@ export interface AccountRecord {
 
 export type ActivityCategory = '聚餐' | '出游' | '开黑' | '夜谈' | '运动' | '其他';
 
+export interface ActivityComment {
+  id: string;
+  authorId: string;
+  text: string;
+  createdAt: number;
+}
+
 export interface ActivityLog {
   id: string;
   title: string;
@@ -24,6 +31,7 @@ export interface ActivityLog {
   content: string;
   participants: string[]; // roommate ids
   creatorId?: string; // 活动发起人 roommateId
+  comments?: ActivityComment[];
   createdAt: number;
 }
 
@@ -42,6 +50,7 @@ export interface WishItem {
   invitedIds: string[]; // 提出者勾选的参与人
   responses: Record<string, ProposalResponse>; // 全体成员各自是否同意
   supporters: string[]; // 愿望清单投票想去的人
+  comments?: ActivityComment[];
   done: boolean;
   createdAt: number;
 }

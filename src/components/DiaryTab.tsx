@@ -15,6 +15,7 @@ import {
   ActivityLog,
   Roommate,
 } from '../types';
+import { CommentSection } from './CommentSection';
 
 interface DiaryTabProps {
   roommates: Roommate[];
@@ -27,6 +28,8 @@ interface DiaryTabProps {
   onUpdateActivity: (id: string, item: Omit<ActivityLog, 'id' | 'createdAt'>) => void;
   onDeleteActivity: (id: string) => void;
   onToggleParticipant: (activityId: string, roommateId: string) => void;
+  onAddComment: (activityId: string, text: string) => void;
+  onDeleteComment: (activityId: string, commentId: string) => void;
 }
 
 function todayStr(): string {
@@ -52,6 +55,8 @@ export const DiaryTab: React.FC<DiaryTabProps> = ({
   onUpdateActivity,
   onDeleteActivity,
   onToggleParticipant,
+  onAddComment,
+  onDeleteComment,
 }) => {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ActivityCategory | '全部'>('全部');
@@ -266,6 +271,15 @@ export const DiaryTab: React.FC<DiaryTabProps> = ({
                   </div>
                 )}
               </div>
+
+              <CommentSection
+                comments={act.comments ?? []}
+                roommates={roommates}
+                currentUserId={currentUserId}
+                isAdmin={isAdmin}
+                onAddComment={(txt) => onAddComment(act.id, txt)}
+                onDeleteComment={(cid) => onDeleteComment(act.id, cid)}
+              />
             </div>
           );
         })
