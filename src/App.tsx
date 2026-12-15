@@ -22,6 +22,7 @@ import {
 import {
   APP_VERSION,
   checkRemoteVersion,
+  clearCachesAndReload,
   fetchCloudSnapshot,
   isCloudEnabled,
   pushCloudAccounts,
@@ -77,14 +78,52 @@ export default function App() {
     }, 2400);
   }, []);
 
-  // 启动时检查线上是否有新版本
+  // 自动检查更新并在发现新版本时自动清缓存更新
   useEffect(() => {
-    void checkRemoteVersion().then((res) => {
-      if (res.hasUpdate) {
-        setUpdateBanner({ version: res.latestVersion, notes: res.notes });
+    let updating = false;
+
+    const runAutoCheck = async () => {
+      if (updating) return;
+      const res = await checkRemoteVersion();
+      if (!res.hasUpdate) return;
+
+      let alreadyTried = '';
+      try {
+        alreadyTried = sessionStorage.getItem('dorm_auto_updated_to') || '';
+      } catch {
+        // ignore
       }
-    });
-  }, []);
+
+      if (alreadyTried === res.latestVersion) {
+        // 防止极端缓存情况下无限刷新，仅展示手动更新横幅兜底
+        setUpdateBanner({ version: res.latestVersion, notes: res.notes });
+        return;
+      }
+
+      updating = true;
+      showToast(`🚀 发现新版本 v${res.latestVersion}，正在自动更新...`);
+      window.setTimeout(() => {
+        void clearCachesAndReload(res.latestVersion);
+      }, 900);
+    };
+
+    void runAutoCheck();
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void runAutoCheck();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    const intervalId = window.setInterval(() => {
+      void runAutoCheck();
+    }, 5 * 60 * 1000);
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.clearInterval(intervalId);
+    };
+  }, [showToast]);
 
   // 云端拉取 + 开启实时订阅
   const syncFromCloud = useCallback(
@@ -635,8 +674,10 @@ export default function App() {
   const handleCheckUpdateNow = async () => {
     const res = await checkRemoteVersion();
     if (res.hasUpdate) {
-      setUpdateBanner({ version: res.latestVersion, notes: res.notes });
-      showToast(`发现新版本 v${res.latestVersion}，可立即刷新更新！`);
+      showToast(`🚀 发现新版本 v${res.latestVersion}，正在自动更新...`);
+      window.setTimeout(() => {
+        void clearCachesAndReload(res.latestVersion);
+      }, 700);
     } else {
       showToast(`当前已是最新版本 (v${APP_VERSION})`);
     }
@@ -736,7 +777,7 @@ export default function App() {
               type="button"
               className="soft-btn primary"
               style={{ padding: '4px 10px' }}
-              onClick={() => window.location.reload()}
+              onClick={() => void clearCachesAndReload(updateBanner.version)}
             >
               立即更新
             </button>

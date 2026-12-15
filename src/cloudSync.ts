@@ -1,7 +1,7 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AccountRecord, AppData } from './types';
 
-export const APP_VERSION = '1.8.1';
+export const APP_VERSION = '1.9.0';
 
 const CLOUD_CONFIG_KEY = 'dorm_cloud_config_v1';
 const TABLE_NAME = 'dorm_state';
@@ -201,4 +201,25 @@ export async function checkRemoteVersion(): Promise<{
   } catch {
     return { hasUpdate: false, latestVersion: APP_VERSION };
   }
+}
+
+export async function clearCachesAndReload(targetVersion: string): Promise<void> {
+  try {
+    sessionStorage.setItem('dorm_auto_updated_to', targetVersion);
+  } catch {
+    // ignore
+  }
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.update().catch(() => {})));
+    }
+  } catch {
+    // ignore
+  }
+  window.location.reload();
 }

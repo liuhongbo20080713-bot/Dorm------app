@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dorm-app-cache-v1.8.0';
+const CACHE_NAME = 'dorm-app-cache-v1.9.0';
 const CORE_ASSETS = ['./', './index.html', './icon.svg', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -18,6 +18,21 @@ self.addEventListener('activate', (event) => {
   );
   self.clients.claim();
 });
+
+function fetchWithTimeout(req, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), timeoutMs);
+    fetch(req)
+      .then((res) => {
+        clearTimeout(timer);
+        resolve(res);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -47,20 +62,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 页面导航与核心文件：先秒返回本地缓存，后台静默拉取最新页面更新缓存
+  // 页面入口：优先 2.5 秒内拉最新页面（保证自动更新），超时或离线自动秒切本地缓存
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-
-      return cached || networkFetch;
-    }),
+    fetchWithTimeout(req, 2500)
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req)),
   );
 });
