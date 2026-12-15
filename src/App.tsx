@@ -586,7 +586,16 @@ export default function App() {
   };
 
   const handleUpdateSettings = (settings: DormSettings) => {
-    setData((prev) => ({ ...prev, settings }));
+    setData((prev) => ({
+      ...prev,
+      settings: isAdmin
+        ? settings
+        : {
+            ...settings,
+            weeklyProposalLimit: prev.settings.weeklyProposalLimit,
+            adminIds: prev.settings.adminIds,
+          },
+    }));
     showToast('宿舍设置已更新 ✅');
   };
 

@@ -172,13 +172,19 @@ export const DormTab: React.FC<DormTabProps> = ({
 
   const handleSaveDormSettings = (e: React.FormEvent) => {
     e.preventDefault();
-    const parsedLimit = Math.max(1, Math.min(20, Number(weeklyLimit) || 2));
+    const parsedLimit = isAdmin
+      ? Math.max(1, Math.min(20, Number(weeklyLimit) || 2))
+      : data.settings.weeklyProposalLimit;
     onUpdateSettings({
       ...data.settings,
       dormName: dormName.trim() || '我们的宿舍',
       slogan: slogan.trim() || '四个人一起记录生活',
       weeklyProposalLimit: parsedLimit,
-      adminIds: adminIds.length > 0 ? adminIds : ['r1'],
+      adminIds: isAdmin
+        ? adminIds.length > 0
+          ? adminIds
+          : ['r1']
+        : data.settings.adminIds ?? ['r1'],
     });
     setActivePanel(null);
   };
@@ -592,15 +598,22 @@ export const DormTab: React.FC<DormTabProps> = ({
                 />
               </div>
               <div className="form-group">
-                <label className="form-label">每人每周限定发起活动预告次数</label>
+                <label className="form-label">每人每周限定发起活动预告次数（仅管理员可修改）</label>
                 <input
                   type="number"
                   min={1}
                   max={20}
+                  disabled={!isAdmin}
                   className="form-input"
+                  style={!isAdmin ? { opacity: 0.65, cursor: 'not-allowed' } : undefined}
                   value={weeklyLimit}
                   onChange={(e) => setWeeklyLimit(e.target.value)}
                 />
+                {!isAdmin && (
+                  <div className="muted-text" style={{ marginTop: 4, fontSize: 11 }}>
+                    当前每周上限由管理员统一设定
+                  </div>
+                )}
               </div>
 
               <div className="form-group">
