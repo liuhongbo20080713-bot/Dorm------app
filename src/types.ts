@@ -48,6 +48,7 @@ export interface WishItem {
 export interface CourseItem {
   id: string;
   roommateId: string;
+  date?: string; // YYYY-MM-DD；有日期则只在该日期显示，不填则每周固定重复
   day: number; // 1 (周一) - 7 (周日)
   slot: number; // 1 - 5 (5大节)
   name: string;

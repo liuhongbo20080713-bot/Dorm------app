@@ -1,6 +1,7 @@
 import { CourseItem } from './types';
 
 export interface ParsedCourse {
+  date?: string; // YYYY-MM-DD
   day: number; // 1 - 7
   slot: number; // 1 - 5
   name: string;
@@ -49,10 +50,11 @@ function dedupeCourses(items: ParsedCourse[]): ParsedCourse[] {
     const cleanName = item.name.trim();
     if (!cleanName) continue;
     const cleanLoc = item.location.trim();
-    const key = `${item.day}-${item.slot}-${cleanName}`;
+    const key = `${item.date || 'weekly'}-${item.day}-${item.slot}-${cleanName}`;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push({
+      date: item.date,
       day: item.day,
       slot: item.slot,
       name: cleanName.slice(0, 28),
@@ -97,11 +99,12 @@ export function parseIcsSchedule(icsText: string): ParsedCourse[] {
     const y = Number(dateStr.slice(0, 4));
     const m = Number(dateStr.slice(4, 6)) - 1;
     const d = Number(dateStr.slice(6, 8));
+    const isoDate = `${dateStr.slice(0, 4)}-${dateStr.slice(4, 6)}-${dateStr.slice(6, 8)}`;
     const jsDay = new Date(y, m, d).getDay(); // 0=周日, 1=周一
     const day = jsDay === 0 ? 7 : jsDay;
     const slot = hourToSlot(hour, minute);
 
-    results.push({ day, slot, name, location });
+    results.push({ date: isoDate, day, slot, name, location });
   }
 
   return dedupeCourses(results);
@@ -271,6 +274,7 @@ export function buildCoursesForRoommate(
   return parsed.map((p, idx) => ({
     id: `c-${base}-${idx}`,
     roommateId,
+    date: p.date,
     day: p.day,
     slot: p.slot,
     name: p.name,
