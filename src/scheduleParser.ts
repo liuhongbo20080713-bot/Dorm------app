@@ -27,11 +27,11 @@ const DAY_CHAR_MAP: Record<string, number> = {
 
 function hourToSlot(hour: number, minute: number): number {
   const mins = hour * 60 + minute;
-  if (mins < 10 * 60 + 25) return 1; // 1-2节 (08:30-10:15)
-  if (mins < 12 * 60 + 40) return 2; // 3-4节 (10:40-12:25)
-  if (mins < 15 * 60 + 55) return 3; // 5-6节 (14:00-15:45)
-  if (mins < 18 * 60 + 5) return 4; // 7-8节 (16:10-17:55)
-  return 5; // 9-10节 (18:30+)
+  if (mins < 10 * 60 + 20) return 1; // 1-2节 (08:30-10:10)
+  if (mins < 12 * 60 + 30) return 2; // 3-4节 (10:30-12:10)
+  if (mins < 15 * 60 + 50) return 3; // 5-6节 (14:00-15:40)
+  if (mins < 18 * 60) return 4; // 7-8节 (16:00-17:40)
+  return 5; // 9-10节 (18:30-20:10)
 }
 
 function sectionNumToSlot(sec: number): number {
@@ -48,7 +48,7 @@ function dedupeCourses(items: ParsedCourse[]): ParsedCourse[] {
   for (const item of items) {
     const cleanName = item.name.trim();
     if (!cleanName) continue;
-    const cleanLoc = item.location.trim() || '待定教室';
+    const cleanLoc = item.location.trim();
     const key = `${item.day}-${item.slot}-${cleanName}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -66,7 +66,8 @@ function dedupeCourses(items: ParsedCourse[]): ParsedCourse[] {
  * 解析 .ics 日历文件（兼容 WakeUp 课程表、超级课程表、苹果/系统日历导出）
  */
 export function parseIcsSchedule(icsText: string): ParsedCourse[] {
-  const unfolded = icsText.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '');
+  const normalized = icsText.replace(/\r\n/g, '\n');
+  const unfolded = normalized.replace(/\n[ \t]/g, '');
   const events = unfolded.split('BEGIN:VEVENT').slice(1);
   const results: ParsedCourse[] = [];
 
@@ -100,7 +101,7 @@ export function parseIcsSchedule(icsText: string): ParsedCourse[] {
     const day = jsDay === 0 ? 7 : jsDay;
     const slot = hourToSlot(hour, minute);
 
-    results.push({ day, slot, name, location: location || '待定教室' });
+    results.push({ day, slot, name, location });
   }
 
   return dedupeCourses(results);
