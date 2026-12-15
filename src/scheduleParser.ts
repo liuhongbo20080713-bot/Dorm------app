@@ -27,11 +27,11 @@ const DAY_CHAR_MAP: Record<string, number> = {
 
 function hourToSlot(hour: number, minute: number): number {
   const mins = hour * 60 + minute;
-  if (mins < 9 * 60 + 40) return 1; // 1-2节 (08:00-09:50)
-  if (mins < 12 * 60 + 30) return 2; // 3-4节 (10:00-11:50)
-  if (mins < 15 * 60 + 50) return 3; // 5-6节 (14:00-15:50)
-  if (mins < 18 * 60 + 10) return 4; // 7-8节 (16:00-17:50)
-  return 5; // 9-10节 (19:00+)
+  if (mins < 10 * 60 + 25) return 1; // 1-2节 (08:30-10:15)
+  if (mins < 12 * 60 + 40) return 2; // 3-4节 (10:40-12:25)
+  if (mins < 15 * 60 + 55) return 3; // 5-6节 (14:00-15:45)
+  if (mins < 18 * 60 + 5) return 4; // 7-8节 (16:10-17:55)
+  return 5; // 9-10节 (18:30+)
 }
 
 function sectionNumToSlot(sec: number): number {

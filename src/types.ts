@@ -82,9 +82,9 @@ export const ACTIVITY_CATEGORIES: ActivityCategory[] = [
 export const DAYS_LABEL = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
 export const TIME_SLOTS = [
-  { id: 1, label: '1-2节', range: '08:00' },
-  { id: 2, label: '3-4节', range: '10:00' },
+  { id: 1, label: '1-2节', range: '08:30' },
+  { id: 2, label: '3-4节', range: '10:40' },
   { id: 3, label: '5-6节', range: '14:00' },
-  { id: 4, label: '7-8节', range: '16:00' },
-  { id: 5, label: '9-10节', range: '19:00' },
+  { id: 4, label: '7-8节', range: '16:10' },
+  { id: 5, label: '9-10节', range: '18:30' },
 ];
