@@ -43,8 +43,10 @@ jobs:
       - name: Build Android Debug APK
         run: |
           cd android
+          sed -i 's/\r$//' gradlew
           chmod +x gradlew
-          ./gradlew assembleDebug
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          ./gradlew assembleDebug --no-daemon
 
       - name: Prepare APK file
         run: |
