@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Edit3,
   MapPin,
   Plus,
   Sparkles,
@@ -18,11 +19,16 @@ import { ProposalResponse, Roommate, WishItem, WishType } from '../types';
 interface WishTabProps {
   roommates: Roommate[];
   currentUserId: string;
+  isAdmin: boolean;
   weeklyLimit: number;
   wishes: WishItem[];
   prefillUpcoming: { plannedTime: string } | null;
   onClearPrefill: () => void;
   onAddWish: (item: Omit<WishItem, 'id' | 'createdAt' | 'done'>) => void;
+  onUpdateWish: (
+    wishId: string,
+    updates: Pick<WishItem, 'title' | 'note' | 'plannedDate' | 'plannedTime' | 'location' | 'invitedIds'>,
+  ) => void;
   onRespondProposal: (wishId: string, response: ProposalResponse) => void;
   onToggleSupporter: (wishId: string, roommateId: string) => void;
   onPromoteToUpcoming: (wishId: string, date: string, time: string) => boolean;
@@ -69,11 +75,13 @@ function defaultFutureDate(): string {
 export const WishTab: React.FC<WishTabProps> = ({
   roommates,
   currentUserId,
+  isAdmin,
   weeklyLimit,
   wishes,
   prefillUpcoming,
   onClearPrefill,
   onAddWish,
+  onUpdateWish,
   onRespondProposal,
   onToggleSupporter,
   onPromoteToUpcoming,
@@ -82,6 +90,7 @@ export const WishTab: React.FC<WishTabProps> = ({
 }) => {
   const [subTab, setSubTab] = useState<WishType>('upcoming');
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingWishId, setEditingWishId] = useState<string | null>(null);
 
   const [formType, setFormType] = useState<WishType>('upcoming');
   const [title, setTitle] = useState('');
@@ -135,6 +144,7 @@ export const WishTab: React.FC<WishTabProps> = ({
   }, [wishes, subTab]);
 
   const openModal = () => {
+    setEditingWishId(null);
     const targetType = subTab;
     setFormType(targetType);
     setTitle('');
@@ -146,9 +156,35 @@ export const WishTab: React.FC<WishTabProps> = ({
     setModalOpen(true);
   };
 
+  const openEditModal = (item: WishItem) => {
+    setEditingWishId(item.id);
+    setFormType(item.type);
+    setTitle(item.title);
+    setNote(item.note);
+    setPlannedDate(item.plannedDate || defaultFutureDate());
+    setPlannedTime(item.plannedTime || '18:30');
+    setLocation(item.location || '');
+    setInvitedIds(item.invitedIds.length > 0 ? item.invitedIds : roommates.map((r) => r.id));
+    setModalOpen(true);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
+
+    if (editingWishId) {
+      onUpdateWish(editingWishId, {
+        title: title.trim(),
+        note: note.trim(),
+        plannedDate: formType === 'upcoming' ? plannedDate : undefined,
+        plannedTime: formType === 'upcoming' ? plannedTime : undefined,
+        location: location.trim() || undefined,
+        invitedIds: invitedIds.length > 0 ? invitedIds : [currentUserId],
+      });
+      setModalOpen(false);
+      return;
+    }
+
     if (formType === 'upcoming' && weeklyRemaining <= 0) {
       return;
     }
@@ -216,6 +252,7 @@ export const WishTab: React.FC<WishTabProps> = ({
         list.map((item) => {
           const countdown = item.type === 'upcoming' ? getDaysDiffText(item.plannedDate) : null;
           const creator = roommates.find((r) => r.id === item.creatorId);
+          const canManage = isAdmin || item.creatorId === currentUserId;
           const myResponse: ProposalResponse = item.responses?.[currentUserId] ?? 'pending';
 
           const acceptedCount = roommates.filter(
@@ -232,7 +269,7 @@ export const WishTab: React.FC<WishTabProps> = ({
                   <h3 className="activity-title">{item.title}</h3>
                   {creator && (
                     <div className="creator-line">
-                      由 {creator.avatar} <strong>{creator.name}</strong> 发起
+                      活动发起人：{creator.avatar} <strong>{creator.name}</strong>
                     </div>
                   )}
                 </div>
@@ -333,22 +370,35 @@ export const WishTab: React.FC<WishTabProps> = ({
                     </div>
                   </div>
 
-                  <div className="action-row" style={{ justifyContent: 'space-between' }}>
-                    <button
-                      className="soft-btn green"
-                      onClick={() => onCompleteToDiary(item)}
-                    >
-                      <CheckCircle2 size={13} />
-                      玩完了，转成活动日记
-                    </button>
-                    <button
-                      className="icon-btn danger"
-                      onClick={() => onDeleteWish(item.id)}
-                      aria-label="删除预告"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
+                  {canManage && (
+                    <div className="action-row" style={{ justifyContent: 'space-between' }}>
+                      <button
+                        className="soft-btn green"
+                        onClick={() => onCompleteToDiary(item)}
+                      >
+                        <CheckCircle2 size={13} />
+                        玩完了，转成活动日记
+                      </button>
+                      <div style={{ display: 'flex', gap: 2 }}>
+                        <button
+                          className="icon-btn"
+                          onClick={() => openEditModal(item)}
+                          aria-label="编辑预告"
+                          title="编辑活动（仅发起人或管理员可用）"
+                        >
+                          <Edit3 size={15} />
+                        </button>
+                        <button
+                          className="icon-btn danger"
+                          onClick={() => onDeleteWish(item.id)}
+                          aria-label="删除预告"
+                          title="删除活动（仅发起人或管理员可用）"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </>
               ) : (
                 <>
@@ -372,13 +422,24 @@ export const WishTab: React.FC<WishTabProps> = ({
                         );
                       })}
                     </div>
-                    <button
-                      className="icon-btn danger"
-                      onClick={() => onDeleteWish(item.id)}
-                      aria-label="删除愿望"
-                    >
-                      <Trash2 size={15} />
-                    </button>
+                    {canManage && (
+                      <div style={{ display: 'flex', gap: 2 }}>
+                        <button
+                          className="icon-btn"
+                          onClick={() => openEditModal(item)}
+                          aria-label="编辑愿望"
+                        >
+                          <Edit3 size={15} />
+                        </button>
+                        <button
+                          className="icon-btn danger"
+                          onClick={() => onDeleteWish(item.id)}
+                          aria-label="删除愿望"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="action-row">
@@ -413,31 +474,39 @@ export const WishTab: React.FC<WishTabProps> = ({
           <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3 className="modal-title">
-                {formType === 'upcoming' ? '发起宿舍活动预告' : '添加宿舍愿望清单'}
+                {editingWishId
+                  ? formType === 'upcoming'
+                    ? '编辑活动预告'
+                    : '编辑愿望清单'
+                  : formType === 'upcoming'
+                    ? '发起宿舍活动预告'
+                    : '添加宿舍愿望清单'}
               </h3>
               <button className="icon-btn" onClick={() => setModalOpen(false)}>
                 <X size={20} />
               </button>
             </div>
 
-            <div className="segmented">
-              <button
-                type="button"
-                className={`segmented-btn ${formType === 'upcoming' ? 'active' : ''}`}
-                onClick={() => setFormType('upcoming')}
-              >
-                活动预告
-              </button>
-              <button
-                type="button"
-                className={`segmented-btn ${formType === 'wish' ? 'active' : ''}`}
-                onClick={() => setFormType('wish')}
-              >
-                愿望清单
-              </button>
-            </div>
+            {!editingWishId && (
+              <div className="segmented">
+                <button
+                  type="button"
+                  className={`segmented-btn ${formType === 'upcoming' ? 'active' : ''}`}
+                  onClick={() => setFormType('upcoming')}
+                >
+                  活动预告
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-btn ${formType === 'wish' ? 'active' : ''}`}
+                  onClick={() => setFormType('wish')}
+                >
+                  愿望清单
+                </button>
+              </div>
+            )}
 
-            {formType === 'upcoming' && weeklyRemaining <= 0 ? (
+            {!editingWishId && formType === 'upcoming' && weeklyRemaining <= 0 ? (
               <div className="limit-warning-box">
                 <Clock size={24} />
                 <div style={{ fontWeight: 700, marginTop: 6 }}>
@@ -536,9 +605,11 @@ export const WishTab: React.FC<WishTabProps> = ({
                 </div>
 
                 <button type="submit" className="primary-btn">
-                  {formType === 'upcoming'
-                    ? `发布活动预告（本周剩 ${weeklyRemaining} 次）`
-                    : '加入愿望清单'}
+                  {editingWishId
+                    ? '保存修改'
+                    : formType === 'upcoming'
+                      ? `发布活动预告（本周剩 ${weeklyRemaining} 次）`
+                      : '加入愿望清单'}
                 </button>
               </form>
             )}

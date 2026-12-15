@@ -18,6 +18,8 @@ import {
 
 interface DiaryTabProps {
   roommates: Roommate[];
+  currentUserId: string;
+  isAdmin: boolean;
   activities: ActivityLog[];
   draftFromWish: { title: string; location: string; content: string; participants: string[] } | null;
   onClearDraft: () => void;
@@ -41,6 +43,8 @@ function nowTimeStr(): string {
 
 export const DiaryTab: React.FC<DiaryTabProps> = ({
   roommates,
+  currentUserId,
+  isAdmin,
   activities,
   draftFromWish,
   onClearDraft,
@@ -137,6 +141,9 @@ export const DiaryTab: React.FC<DiaryTabProps> = ({
       category,
       content: content.trim(),
       participants,
+      creatorId: editingId
+        ? activities.find((a) => a.id === editingId)?.creatorId ?? currentUserId
+        : currentUserId,
     };
     if (editingId) {
       onUpdateActivity(editingId, payload);
@@ -182,66 +189,86 @@ export const DiaryTab: React.FC<DiaryTabProps> = ({
           还没有符合条件的活动记录，点右下角「+」记下第一笔吧 ✨
         </div>
       ) : (
-        filtered.map((act) => (
-          <div className="card" key={act.id}>
-            <div className="activity-header">
-              <h3 className="activity-title">{act.title}</h3>
-              <span className="category-tag">{act.category}</span>
-            </div>
+        filtered.map((act) => {
+          const creator = roommates.find((r) => r.id === act.creatorId);
+          const canManage = isAdmin || act.creatorId === currentUserId;
+          return (
+            <div className="card" key={act.id}>
+              <div className="activity-header">
+                <div>
+                  <h3 className="activity-title">{act.title}</h3>
+                  <div className="creator-line">
+                    活动发起人：
+                    {creator ? (
+                      <>
+                        {creator.avatar} <strong>{creator.name}</strong>
+                      </>
+                    ) : (
+                      <strong>宿舍成员</strong>
+                    )}
+                  </div>
+                </div>
+                <span className="category-tag">{act.category}</span>
+              </div>
 
-            <div className="meta-row">
-              <span className="meta-item">
-                <Calendar size={13} />
-                {act.date} {act.time}
-              </span>
-              <span className="meta-item">
-                <MapPin size={13} />
-                {act.location}
-              </span>
-            </div>
+              <div className="meta-row">
+                <span className="meta-item">
+                  <Calendar size={13} />
+                  {act.date} {act.time}
+                </span>
+                <span className="meta-item">
+                  <MapPin size={13} />
+                  {act.location}
+                </span>
+              </div>
 
-            {act.content && <p className="activity-content">{act.content}</p>}
+              {act.content && <p className="activity-content">{act.content}</p>}
 
-            <div className="checkin-section">
-              <div className="roommate-pills">
-                {roommates.map((rm) => {
-                  const joined = act.participants.includes(rm.id);
-                  return (
+              <div className="checkin-section">
+                <div className="roommate-pills">
+                  {roommates.map((rm) => {
+                    const joined = act.participants.includes(rm.id);
+                    return (
+                      <button
+                        key={rm.id}
+                        type="button"
+                        className={`roommate-pill ${joined ? 'checked' : ''}`}
+                        style={joined ? { backgroundColor: rm.color } : undefined}
+                        onClick={() => onToggleParticipant(act.id, rm.id)}
+                        title={joined ? '点击取消打卡' : '点击为TA打卡'}
+                      >
+                        <span>{rm.avatar}</span>
+                        <span>{rm.name}</span>
+                        {joined && <Check size={12} />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {canManage && (
+                  <div style={{ display: 'flex', gap: 2 }}>
                     <button
-                      key={rm.id}
-                      type="button"
-                      className={`roommate-pill ${joined ? 'checked' : ''}`}
-                      style={joined ? { backgroundColor: rm.color } : undefined}
-                      onClick={() => onToggleParticipant(act.id, rm.id)}
-                      title={joined ? '点击取消打卡' : '点击为TA打卡'}
+                      className="icon-btn"
+                      onClick={() => openEditModal(act)}
+                      aria-label="编辑日记"
+                      title="编辑活动（仅发起人或管理员可用）"
                     >
-                      <span>{rm.avatar}</span>
-                      <span>{rm.name}</span>
-                      {joined && <Check size={12} />}
+                      <Edit3 size={15} />
                     </button>
-                  );
-                })}
-              </div>
-
-              <div style={{ display: 'flex', gap: 2 }}>
-                <button
-                  className="icon-btn"
-                  onClick={() => openEditModal(act)}
-                  aria-label="编辑日记"
-                >
-                  <Edit3 size={15} />
-                </button>
-                <button
-                  className="icon-btn danger"
-                  onClick={() => onDeleteActivity(act.id)}
-                  aria-label="删除日记"
-                >
-                  <Trash2 size={15} />
-                </button>
+                    <button
+                      className="icon-btn danger"
+                      onClick={() => onDeleteActivity(act.id)}
+                      aria-label="删除日记"
+                      title="删除活动（仅发起人或管理员可用）"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
-          </div>
-        ))
+          );
+        })
       )}
 
       {/* 悬浮新建按钮 */}

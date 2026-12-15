@@ -14,6 +14,7 @@ export const DEFAULT_DATA: AppData = {
     dormName: '408 快乐小窝',
     slogan: '四个人，一起把大学过成电影',
     weeklyProposalLimit: 2,
+    adminIds: ['r1'],
   },
   roommates: [
     { id: 'r1', name: '阿博', avatar: '🦊', color: '#ff7a59', role: '舍长' },
@@ -32,6 +33,7 @@ export const DEFAULT_DATA: AppData = {
       content:
         '终于考完高数！四个人点了一桌子羊肉卷和麻酱烧饼，边吃边吐槽卷子最后一题，回去路上还顺手买了四杯冰杨梅。',
       participants: ['r1', 'r2', 'r3', 'r4'],
+      creatorId: 'r1',
       createdAt: Date.now() - 172800000,
     },
     {
@@ -44,6 +46,7 @@ export const DEFAULT_DATA: AppData = {
       content:
         '本来约好跑 5 公里，结果跑了 3 圈就坐在草坪上听歌聊天了，晚风超级舒服。老林被临时拉去开社团会没赶上。',
       participants: ['r1', 'r2', 'r3'],
+      creatorId: 'r2',
       createdAt: Date.now() - 432000000,
     },
     {
@@ -56,6 +59,7 @@ export const DEFAULT_DATA: AppData = {
       content:
         '前期逆风 8000 经济，结果阿轩一波神级开团直接翻盘，全宿舍差点喊破音，还好没吵到隔壁。',
       participants: ['r1', 'r2', 'r3', 'r4'],
+      creatorId: 'r3',
       createdAt: Date.now() - 691200000,
     },
   ],

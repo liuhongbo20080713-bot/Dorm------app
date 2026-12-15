@@ -30,6 +30,7 @@ interface DormTabProps {
   data: AppData;
   currentUser: Roommate;
   currentAccount: AccountRecord;
+  isAdmin: boolean;
   weeklyUsed: number;
   cloudStatus: CloudStatus;
   onUpdateSettings: (settings: DormSettings) => void;
@@ -49,6 +50,7 @@ export const DormTab: React.FC<DormTabProps> = ({
   data,
   currentUser,
   currentAccount,
+  isAdmin,
   weeklyUsed,
   cloudStatus,
   onUpdateSettings,
@@ -80,6 +82,9 @@ export const DormTab: React.FC<DormTabProps> = ({
   const [dormName, setDormName] = useState(data.settings.dormName);
   const [slogan, setSlogan] = useState(data.settings.slogan);
   const [weeklyLimit, setWeeklyLimit] = useState(String(data.settings.weeklyProposalLimit));
+  const [adminIds, setAdminIds] = useState<string[]>(
+    data.settings.adminIds?.length ? data.settings.adminIds : ['r1'],
+  );
 
   // 微信通知表单
   const [pushplusToken, setPushplusToken] = useState(data.settings.pushplusToken || '');
@@ -114,6 +119,7 @@ export const DormTab: React.FC<DormTabProps> = ({
     setDormName(data.settings.dormName);
     setSlogan(data.settings.slogan);
     setWeeklyLimit(String(data.settings.weeklyProposalLimit));
+    setAdminIds(data.settings.adminIds?.length ? data.settings.adminIds : ['r1']);
     setActivePanel('dorm');
   };
 
@@ -172,8 +178,19 @@ export const DormTab: React.FC<DormTabProps> = ({
       dormName: dormName.trim() || '我们的宿舍',
       slogan: slogan.trim() || '四个人一起记录生活',
       weeklyProposalLimit: parsedLimit,
+      adminIds: adminIds.length > 0 ? adminIds : ['r1'],
     });
     setActivePanel(null);
+  };
+
+  const toggleAdminMember = (id: string) => {
+    setAdminIds((prev) => {
+      if (prev.includes(id)) {
+        if (prev.length <= 1) return prev; // 至少保留一位管理员
+        return prev.filter((x) => x !== id);
+      }
+      return [...prev, id];
+    });
   };
 
   const handleSaveNotify = (e: React.FormEvent) => {
@@ -253,9 +270,17 @@ export const DormTab: React.FC<DormTabProps> = ({
           {currentUser.avatar}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             <h2 style={{ margin: 0, fontSize: 18 }}>{currentUser.name}</h2>
             <span className="role-pill">{currentUser.role}</span>
+            {isAdmin && (
+              <span
+                className="role-pill"
+                style={{ background: '#fef3c7', color: '#b45309' }}
+              >
+                👑 管理员
+              </span>
+            )}
           </div>
           <div className="muted-text" style={{ marginTop: 4 }}>
             登录账号：<code>{currentAccount.username}</code> · 本周已发起预告 {weeklyUsed}/
@@ -271,24 +296,28 @@ export const DormTab: React.FC<DormTabProps> = ({
           <span className="muted-text">{data.roommates.length} 人</span>
         </div>
         <div className="member-strip">
-          {data.roommates.map((rm) => (
-            <div
-              key={rm.id}
-              className={`member-mini-card ${rm.id === currentUser.id ? 'is-me' : ''}`}
-            >
+          {data.roommates.map((rm) => {
+            const rmIsAdmin = (data.settings.adminIds ?? ['r1']).includes(rm.id);
+            return (
               <div
-                className="member-mini-avatar"
-                style={{ backgroundColor: `${rm.color}20`, borderColor: rm.color }}
+                key={rm.id}
+                className={`member-mini-card ${rm.id === currentUser.id ? 'is-me' : ''}`}
               >
-                {rm.avatar}
+                <div
+                  className="member-mini-avatar"
+                  style={{ backgroundColor: `${rm.color}20`, borderColor: rm.color }}
+                >
+                  {rm.avatar}
+                </div>
+                <div className="member-mini-name">
+                  {rmIsAdmin && '👑 '}
+                  {rm.name}
+                  {rm.id === currentUser.id && ' (我)'}
+                </div>
+                <div className="member-mini-role">{rm.role}</div>
               </div>
-              <div className="member-mini-name">
-                {rm.name}
-                {rm.id === currentUser.id && ' (我)'}
-              </div>
-              <div className="member-mini-role">{rm.role}</div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -573,6 +602,39 @@ export const DormTab: React.FC<DormTabProps> = ({
                   onChange={(e) => setWeeklyLimit(e.target.value)}
                 />
               </div>
+
+              <div className="form-group">
+                <label className="form-label">
+                  👑 管理员成员（管理员可编辑/删除任意活动，至少保留 1 人）
+                </label>
+                <div className="roommate-pills">
+                  {data.roommates.map((rm) => {
+                    const checked = adminIds.includes(rm.id);
+                    return (
+                      <button
+                        key={rm.id}
+                        type="button"
+                        disabled={!isAdmin}
+                        className={`roommate-pill ${checked ? 'checked' : ''}`}
+                        style={
+                          checked
+                            ? { backgroundColor: '#d97706', opacity: isAdmin ? 1 : 0.7 }
+                            : { opacity: isAdmin ? 1 : 0.6 }
+                        }
+                        onClick={() => isAdmin && toggleAdminMember(rm.id)}
+                      >
+                        {rm.avatar} {rm.name} {checked ? '👑' : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+                {!isAdmin && (
+                  <div className="muted-text" style={{ marginTop: 4, fontSize: 11 }}>
+                    仅当前管理员可以修改管理员名单
+                  </div>
+                )}
+              </div>
+
               <button type="submit" className="primary-btn">
                 保存宿舍设置
               </button>

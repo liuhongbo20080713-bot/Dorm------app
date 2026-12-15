@@ -216,6 +216,15 @@ export default function App() {
     ).length;
   }, [data.wishes, currentUserId]);
 
+  const isAdmin = useMemo(() => {
+    if (!currentUser) return false;
+    const admins =
+      Array.isArray(data.settings.adminIds) && data.settings.adminIds.length > 0
+        ? data.settings.adminIds
+        : ['r1'];
+    return admins.includes(currentUser.id);
+  }, [data.settings.adminIds, currentUser]);
+
   const handleLoginSuccess = (roommateId: string) => {
     setCurrentUserId(roommateId);
     saveSessionRoommateId(roommateId);
@@ -279,6 +288,11 @@ export default function App() {
   };
 
   const handleUpdateActivity = (id: string, item: Omit<ActivityLog, 'id' | 'createdAt'>) => {
+    const target = data.activities.find((a) => a.id === id);
+    if (!target || (!isAdmin && target.creatorId !== currentUser.id)) {
+      showToast('仅活动发起人本人或管理员可更改');
+      return;
+    }
     setData((prev) => ({
       ...prev,
       activities: prev.activities.map((a) => (a.id === id ? { ...a, ...item } : a)),
@@ -287,6 +301,11 @@ export default function App() {
   };
 
   const handleDeleteActivity = (id: string) => {
+    const target = data.activities.find((a) => a.id === id);
+    if (!target || (!isAdmin && target.creatorId !== currentUser.id)) {
+      showToast('仅活动发起人本人或管理员可删除');
+      return;
+    }
     if (!window.confirm('确定要删除这条活动日记吗？')) return;
     setData((prev) => ({
       ...prev,
@@ -431,7 +450,28 @@ export default function App() {
     setTab('diary');
   };
 
+  const handleUpdateWish = (
+    wishId: string,
+    updates: Pick<WishItem, 'title' | 'note' | 'plannedDate' | 'plannedTime' | 'location' | 'invitedIds'>,
+  ) => {
+    const target = data.wishes.find((w) => w.id === wishId);
+    if (!target || (!isAdmin && target.creatorId !== currentUser.id)) {
+      showToast('仅活动发起人本人或管理员可更改');
+      return;
+    }
+    setData((prev) => ({
+      ...prev,
+      wishes: prev.wishes.map((w) => (w.id === wishId ? { ...w, ...updates } : w)),
+    }));
+    showToast('活动修改已保存 ✨');
+  };
+
   const handleDeleteWish = (wishId: string) => {
+    const target = data.wishes.find((w) => w.id === wishId);
+    if (!target || (!isAdmin && target.creatorId !== currentUser.id)) {
+      showToast('仅活动发起人本人或管理员可删除');
+      return;
+    }
     setData((prev) => ({
       ...prev,
       wishes: prev.wishes.filter((w) => w.id !== wishId),
@@ -637,6 +677,8 @@ export default function App() {
           {tab === 'diary' && (
             <DiaryTab
               roommates={data.roommates}
+              currentUserId={currentUser.id}
+              isAdmin={isAdmin}
               activities={data.activities}
               draftFromWish={draftFromWish}
               onClearDraft={() => setDraftFromWish(null)}
@@ -651,11 +693,13 @@ export default function App() {
             <WishTab
               roommates={data.roommates}
               currentUserId={currentUser.id}
+              isAdmin={isAdmin}
               weeklyLimit={data.settings.weeklyProposalLimit}
               wishes={data.wishes}
               prefillUpcoming={prefillUpcoming}
               onClearPrefill={() => setPrefillUpcoming(null)}
               onAddWish={handleAddWish}
+              onUpdateWish={handleUpdateWish}
               onRespondProposal={handleRespondProposal}
               onToggleSupporter={handleToggleSupporter}
               onPromoteToUpcoming={handlePromoteToUpcoming}
@@ -682,6 +726,7 @@ export default function App() {
               data={data}
               currentUser={currentUser}
               currentAccount={currentAccount}
+              isAdmin={isAdmin}
               weeklyUsed={weeklyUsed}
               cloudStatus={cloudStatus}
               onUpdateSettings={handleUpdateSettings}

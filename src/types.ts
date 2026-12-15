@@ -23,6 +23,7 @@ export interface ActivityLog {
   category: ActivityCategory;
   content: string;
   participants: string[]; // roommate ids
+  creatorId?: string; // 活动发起人 roommateId
   createdAt: number;
 }
 
@@ -59,6 +60,7 @@ export interface DormSettings {
   dormName: string;
   slogan: string;
   weeklyProposalLimit: number; // 每人每周限定发起活动预告次数
+  adminIds?: string[]; // 管理员 roommateId 列表
   pushplusToken?: string; // PushPlus 微信推送 Token
   pushplusTopic?: string; // PushPlus 一对多群组编码（不填则发给自己，填了群发四位室友）
   ntfyTopic?: string; // 备用 ntfy 频道

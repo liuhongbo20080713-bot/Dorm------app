@@ -45,6 +45,10 @@ export function loadAppData(): AppData {
           parsed.settings.weeklyProposalLimit >= 1
             ? parsed.settings.weeklyProposalLimit
             : DEFAULT_DATA.settings.weeklyProposalLimit,
+        adminIds:
+          Array.isArray(parsed.settings?.adminIds) && parsed.settings.adminIds.length > 0
+            ? parsed.settings.adminIds
+            : ['r1'],
         pushplusToken: parsed.settings?.pushplusToken ?? '',
         pushplusTopic: parsed.settings?.pushplusTopic ?? '',
         ntfyTopic: parsed.settings?.ntfyTopic ?? '',
