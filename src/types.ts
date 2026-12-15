@@ -58,6 +58,7 @@ export interface DormSettings {
   dormName: string;
   slogan: string;
   weeklyProposalLimit: number; // 每人每周限定发起活动预告次数
+  ntfyTopic?: string; // 免费手机通知栏推送频道名 (ntfy.sh)
 }
 
 export interface AppData {

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookHeart, CalendarDays, Cloud, CloudOff, Home, Sparkles } from 'lucide-react';
+import { Bell, BookHeart, CalendarDays, Cloud, CloudOff, Home, Send, Sparkles, X } from 'lucide-react';
 import {
   AccountRecord,
   ActivityLog,
@@ -28,6 +28,7 @@ import {
   pushCloudAppData,
   subscribeCloudUpdates,
 } from './cloudSync';
+import { sendDormPushNotification } from './notify';
 import { LoginScreen } from './components/LoginScreen';
 import { DiaryTab } from './components/DiaryTab';
 import { WishTab, getStartOfThisWeekMs } from './components/WishTab';
@@ -53,6 +54,9 @@ export default function App() {
 
   const [tab, setTab] = useState<TabKey>('diary');
   const [toast, setToast] = useState<string | null>(null);
+  const [notifyModalOpen, setNotifyModalOpen] = useState(false);
+  const [quickMsg, setQuickMsg] = useState('');
+  const [sendingMsg, setSendingMsg] = useState(false);
 
   const isApplyingRemoteRef = useRef(false);
   const hasHydratedCloudRef = useRef(false);
@@ -152,7 +156,32 @@ export default function App() {
       },
     });
 
-    return () => {
+    const handleSendQuickNotice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickMsg.trim()) return;
+    if (!data.settings.ntfyTopic) {
+      showToast('请先在「我的宿舍 → 手机通知提醒」设置频道名');
+      setNotifyModalOpen(false);
+      setTab('dorm');
+      return;
+    }
+    setSendingMsg(true);
+    const res = await sendDormPushNotification({
+      topic: data.settings.ntfyTopic,
+      title: `📢 ${currentUser?.name ?? '室友'} 发来宿舍消息`,
+      message: quickMsg.trim(),
+    });
+    setSendingMsg(false);
+    if (res.ok) {
+      setQuickMsg('');
+      setNotifyModalOpen(false);
+      showToast('已推送到全宿舍手机通知栏 🔔');
+    } else {
+      showToast(`发送失败：${res.error ?? '请检查网络'}`);
+    }
+  };
+
+  return () => {
       unsubscribe();
     };
   }, [cloudVersionSeed, syncFromCloud]);
@@ -201,7 +230,32 @@ export default function App() {
 
   // 未登录时进入登录页
   if (!currentUser || !currentAccount) {
-    return (
+    const handleSendQuickNotice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickMsg.trim()) return;
+    if (!data.settings.ntfyTopic) {
+      showToast('请先在「我的宿舍 → 手机通知提醒」设置频道名');
+      setNotifyModalOpen(false);
+      setTab('dorm');
+      return;
+    }
+    setSendingMsg(true);
+    const res = await sendDormPushNotification({
+      topic: data.settings.ntfyTopic,
+      title: `📢 ${currentUser?.name ?? '室友'} 发来宿舍消息`,
+      message: quickMsg.trim(),
+    });
+    setSendingMsg(false);
+    if (res.ok) {
+      setQuickMsg('');
+      setNotifyModalOpen(false);
+      showToast('已推送到全宿舍手机通知栏 🔔');
+    } else {
+      showToast(`发送失败：${res.error ?? '请检查网络'}`);
+    }
+  };
+
+  return (
       <LoginScreen
         dormName={data.settings.dormName}
         slogan={data.settings.slogan}
@@ -267,6 +321,13 @@ export default function App() {
       createdAt: Date.now(),
     };
     setData((prev) => ({ ...prev, wishes: [newWish, ...prev.wishes] }));
+    if (item.type === 'upcoming' && data.settings.ntfyTopic) {
+      void sendDormPushNotification({
+        topic: data.settings.ntfyTopic,
+        title: `📅 ${data.settings.dormName} · 新活动预告`,
+        message: `${currentUser?.name ?? '室友'} 发起了「${item.title}」（${item.plannedDate ?? ''} ${item.plannedTime ?? ''}），快来软件里表态同意/不同意！`,
+      });
+    }
     showToast(item.type === 'upcoming' ? '活动预告已发布 📅' : '已加入宿舍愿望清单 ✨');
   };
 
@@ -330,6 +391,16 @@ export default function App() {
           : w,
       ),
     }));
+    if (data.settings.ntfyTopic) {
+      const targetWish = data.wishes.find((w) => w.id === wishId);
+      if (targetWish) {
+        void sendDormPushNotification({
+          topic: data.settings.ntfyTopic,
+          title: `📅 ${data.settings.dormName} · 新活动预告`,
+          message: `${currentUser?.name ?? '室友'} 把愿望「${targetWish.title}」发起了活动预告，快来表态！`,
+        });
+      }
+    }
     showToast('已发起为活动预告，等待室友表态 📅');
     return true;
   };
@@ -456,6 +527,31 @@ export default function App() {
     }
   };
 
+  const handleSendQuickNotice = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickMsg.trim()) return;
+    if (!data.settings.ntfyTopic) {
+      showToast('请先在「我的宿舍 → 手机通知提醒」设置频道名');
+      setNotifyModalOpen(false);
+      setTab('dorm');
+      return;
+    }
+    setSendingMsg(true);
+    const res = await sendDormPushNotification({
+      topic: data.settings.ntfyTopic,
+      title: `📢 ${currentUser?.name ?? '室友'} 发来宿舍消息`,
+      message: quickMsg.trim(),
+    });
+    setSendingMsg(false);
+    if (res.ok) {
+      setQuickMsg('');
+      setNotifyModalOpen(false);
+      showToast('已推送到全宿舍手机通知栏 🔔');
+    } else {
+      showToast(`发送失败：${res.error ?? '请检查网络'}`);
+    }
+  };
+
   return (
     <div className="app-stage">
       <div className="phone-shell">
@@ -476,15 +572,32 @@ export default function App() {
             </h1>
             <p className="header-subtitle">{data.settings.slogan}</p>
           </div>
-          <button
-            type="button"
-            className="header-user-pill"
-            onClick={() => setTab('dorm')}
-            style={{ borderColor: currentUser.color }}
-          >
-            <span>{currentUser.avatar}</span>
-            <span>{currentUser.name}</span>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={() => setNotifyModalOpen(true)}
+              title="给全宿舍发手机通知"
+              style={{
+                background: data.settings.ntfyTopic ? '#fff0eb' : '#f0f2f7',
+                color: data.settings.ntfyTopic ? '#ff7a59' : '#687387',
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+              }}
+            >
+              <Bell size={16} />
+            </button>
+            <button
+              type="button"
+              className="header-user-pill"
+              onClick={() => setTab('dorm')}
+              style={{ borderColor: currentUser.color }}
+            >
+              <span>{currentUser.avatar}</span>
+              <span>{currentUser.name}</span>
+            </button>
+          </div>
         </header>
 
         {/* 发现新版本横幅 */}
@@ -610,6 +723,53 @@ export default function App() {
             <span>我的宿舍</span>
           </button>
         </nav>
+
+        {notifyModalOpen && (
+          <div className="modal-backdrop" onClick={() => setNotifyModalOpen(false)}>
+            <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                <h3 className="modal-title">📢 给全宿舍发手机通知</h3>
+                <button className="icon-btn" onClick={() => setNotifyModalOpen(false)}>
+                  <X size={20} />
+                </button>
+              </div>
+              {!data.settings.ntfyTopic ? (
+                <div style={{ fontSize: 13, lineHeight: 1.7, color: '#475467' }}>
+                  <p style={{ marginTop: 0 }}>
+                    还没有配置手机通知频道哦！先去 <strong>「我的宿舍 → 手机通知栏提醒」</strong> 生成一个宿舍专属频道名，四位室友在免费 App <code>ntfy</code> 里订阅后，就能随时互发锁屏弹窗通知啦！
+                  </p>
+                  <button
+                    type="button"
+                    className="primary-btn"
+                    onClick={() => {
+                      setNotifyModalOpen(false);
+                      setTab('dorm');
+                    }}
+                  >
+                    去开启手机通知提醒
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleSendQuickNotice}>
+                  <div className="form-group">
+                    <label className="form-label">想对室友说什么？（将直接弹到大家手机通知栏）</label>
+                    <textarea
+                      className="form-textarea"
+                      value={quickMsg}
+                      onChange={(e) => setQuickMsg(e.target.value)}
+                      placeholder="例如：外卖到了帮忙拿一下 / 谁在宿舍开个门 / 今晚八点开黑！"
+                      required
+                    />
+                  </div>
+                  <button type="submit" className="primary-btn" disabled={sendingMsg}>
+                    <Send size={15} style={{ verticalAlign: -2, marginRight: 6 }} />
+                    {sendingMsg ? '发送中...' : '立即推送到全宿舍手机'}
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
 
         {toast && <div className="toast">{toast}</div>}
       </div>

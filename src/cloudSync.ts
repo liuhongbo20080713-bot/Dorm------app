@@ -1,7 +1,7 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { AccountRecord, AppData } from './types';
 
-export const APP_VERSION = '1.2.2';
+export const APP_VERSION = '1.3.0';
 
 const CLOUD_CONFIG_KEY = 'dorm_cloud_config_v1';
 const TABLE_NAME = 'dorm_state';

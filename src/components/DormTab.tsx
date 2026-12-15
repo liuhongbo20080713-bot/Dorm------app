@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import {
+  Bell,
   ChevronRight,
   Cloud,
   Download,
@@ -22,6 +23,7 @@ import {
   getCloudConfig,
   saveLocalCloudConfig,
 } from '../cloudSync';
+import { generateRandomTopic, sendDormPushNotification } from '../notify';
 import { CloudStatus } from '../App';
 
 interface DormTabProps {
@@ -41,7 +43,7 @@ interface DormTabProps {
   onLogout: () => void;
 }
 
-type SettingsPanel = null | 'profile' | 'security' | 'dorm' | 'cloud' | 'guide';
+type SettingsPanel = null | 'profile' | 'security' | 'dorm' | 'notify' | 'cloud' | 'guide';
 
 export const DormTab: React.FC<DormTabProps> = ({
   data,
@@ -79,6 +81,10 @@ export const DormTab: React.FC<DormTabProps> = ({
   const [slogan, setSlogan] = useState(data.settings.slogan);
   const [weeklyLimit, setWeeklyLimit] = useState(String(data.settings.weeklyProposalLimit));
 
+  // 通知频道表单
+  const [ntfyTopic, setNtfyTopic] = useState(data.settings.ntfyTopic || '');
+  const [testingNotify, setTestingNotify] = useState(false);
+
   // 云端配置表单
   const existingCloud = getCloudConfig();
   const [cloudUrl, setCloudUrl] = useState(existingCloud.url);
@@ -115,6 +121,11 @@ export const DormTab: React.FC<DormTabProps> = ({
     setCloudUrl(cfg.url);
     setCloudKey(cfg.anonKey);
     setActivePanel('cloud');
+  };
+
+  const openNotifyPanel = () => {
+    setNtfyTopic(data.settings.ntfyTopic || generateRandomTopic());
+    setActivePanel('notify');
   };
 
   const handleSaveProfile = (e: React.FormEvent) => {
@@ -155,11 +166,34 @@ export const DormTab: React.FC<DormTabProps> = ({
     e.preventDefault();
     const parsedLimit = Math.max(1, Math.min(20, Number(weeklyLimit) || 2));
     onUpdateSettings({
+      ...data.settings,
       dormName: dormName.trim() || '我们的宿舍',
       slogan: slogan.trim() || '四个人一起记录生活',
       weeklyProposalLimit: parsedLimit,
     });
     setActivePanel(null);
+  };
+
+  const handleSaveNotify = (e: React.FormEvent) => {
+    e.preventDefault();
+    onUpdateSettings({
+      ...data.settings,
+      ntfyTopic: ntfyTopic.trim(),
+    });
+    setActivePanel(null);
+  };
+
+  const handleTestNotify = async () => {
+    const topic = ntfyTopic.trim();
+    if (!topic) return;
+    setTestingNotify(true);
+    const res = await sendDormPushNotification({
+      topic,
+      title: `🔔 ${data.settings.dormName} 测试通知`,
+      message: `${currentUser.name} 发来一条测试提醒，看到这条说明手机通知栏推送已打通！`,
+    });
+    setTestingNotify(false);
+    alert(res.ok ? '测试通知已发送！快看看手机顶部通知栏有没有弹窗～' : `发送失败：${res.error}`);
   };
 
   const handleSaveCloud = (e: React.FormEvent) => {
@@ -293,6 +327,23 @@ export const DormTab: React.FC<DormTabProps> = ({
               <div className="setting-title">宿舍信息与规则</div>
               <div className="setting-desc">
                 自定义宿舍名、口号、每人每周限发起 {data.settings.weeklyProposalLimit} 次
+              </div>
+            </div>
+          </div>
+          <ChevronRight size={17} color="#98a2b3" />
+        </button>
+
+        <button type="button" className="setting-row" onClick={openNotifyPanel}>
+          <div className="setting-row-left">
+            <span className="setting-icon" style={{ background: '#fef3c7', color: '#d97706' }}>
+              <Bell size={17} />
+            </span>
+            <div>
+              <div className="setting-title">手机通知栏提醒（锁屏弹窗）</div>
+              <div className="setting-desc">
+                {data.settings.ntfyTopic
+                  ? `已开启 · 频道：${data.settings.ntfyTopic}`
+                  : '未开启 · 开启后发预告/消息自动弹通知栏'}
               </div>
             </div>
           </div>
@@ -519,6 +570,73 @@ export const DormTab: React.FC<DormTabProps> = ({
               <button type="submit" className="primary-btn">
                 保存宿舍设置
               </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* 抽屉 3.5：手机通知栏提醒设置 */}
+      {activePanel === 'notify' && (
+        <div className="modal-backdrop" onClick={() => setActivePanel(null)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">🔔 手机通知栏提醒设置</h3>
+              <button className="icon-btn" onClick={() => setActivePanel(null)}>
+                <X size={20} />
+              </button>
+            </div>
+            <div
+              style={{
+                background: '#fffbeb',
+                border: '1px solid #fde68a',
+                borderRadius: 12,
+                padding: '10px 12px',
+                fontSize: 12,
+                lineHeight: 1.65,
+                color: '#92400e',
+                marginBottom: 12,
+              }}
+            >
+              <div><strong>怎么让 4 台手机都能锁屏收通知？</strong></div>
+              <div>1. 下面保存一个你们宿舍专属的秘密频道名（英文/数字，不要太简单）。</div>
+              <div>2. 四位室友在手机上装免费小工具 <strong>ntfy</strong>（苹果 App Store / 安卓应用商店搜索 <code>ntfy</code>）。</div>
+              <div>3. 打开 ntfy 点「+」订阅下面这个频道名，以后只要有人发活动预告或点顶部铃铛发消息，所有人手机 1 秒锁屏弹窗！</div>
+            </div>
+
+            <form onSubmit={handleSaveNotify}>
+              <div className="form-group">
+                <label className="form-label">宿舍专属通知频道名（全宿舍自动同步）</label>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input
+                    className="form-input"
+                    value={ntfyTopic}
+                    onChange={(e) => setNtfyTopic(e.target.value)}
+                    placeholder="如：dorm-suguang-8x9k2a"
+                  />
+                  <button
+                    type="button"
+                    className="soft-btn"
+                    style={{ whiteSpace: 'nowrap' }}
+                    onClick={() => setNtfyTopic(generateRandomTopic())}
+                  >
+                    随机生成
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  disabled={testingNotify || !ntfyTopic.trim()}
+                  onClick={() => void handleTestNotify()}
+                >
+                  {testingNotify ? '发送中...' : '发一条测试通知'}
+                </button>
+                <button type="submit" className="primary-btn" style={{ marginTop: 0 }}>
+                  保存频道
+                </button>
+              </div>
             </form>
           </div>
         </div>

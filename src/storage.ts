@@ -45,6 +45,7 @@ export function loadAppData(): AppData {
           parsed.settings.weeklyProposalLimit >= 1
             ? parsed.settings.weeklyProposalLimit
             : DEFAULT_DATA.settings.weeklyProposalLimit,
+        ntfyTopic: parsed.settings?.ntfyTopic ?? '',
       },
       roommates,
       activities: Array.isArray(parsed.activities)
