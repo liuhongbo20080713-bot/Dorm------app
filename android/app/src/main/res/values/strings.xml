@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">宿光小窝</string>
+    <string name="title_activity_main">宿光小窝</string>
+    <string name="package_name">com.dorm.suguang</string>
+    <string name="custom_url_scheme">com.dorm.suguang</string>
+</resources>
