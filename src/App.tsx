@@ -438,7 +438,13 @@ export default function App() {
         };
       }),
     }));
-    showToast(response === 'accepted' ? '已表态：同意参加 👍' : '已表态：不同意 🙅');
+    showToast(
+      response === 'accepted'
+        ? '已表态：同意参加 👍'
+        : response === 'neutral'
+          ? '已表态：中立 / 看情况 🤷'
+          : '已表态：不同意 🙅',
+    );
   };
 
   const handleToggleSupporter = (wishId: string, roommateId: string) => {

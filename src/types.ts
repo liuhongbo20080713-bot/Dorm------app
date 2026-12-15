@@ -36,7 +36,7 @@ export interface ActivityLog {
 }
 
 export type WishType = 'upcoming' | 'wish';
-export type ProposalResponse = 'accepted' | 'declined' | 'pending';
+export type ProposalResponse = 'accepted' | 'neutral' | 'declined' | 'pending';
 
 export interface WishItem {
   id: string;

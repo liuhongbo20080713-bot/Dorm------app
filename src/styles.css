@@ -1256,3 +1256,16 @@ body,
   cursor: pointer;
   white-space: nowrap;
 }
+
+
+.response-chip.neutral {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+.vote-btn.neutral.active {
+  background: #d97706;
+  border-color: #d97706;
+  color: #ffffff;
+}

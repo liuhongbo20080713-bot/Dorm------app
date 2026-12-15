@@ -6,6 +6,7 @@ import {
   Clock,
   Edit3,
   MapPin,
+  MinusCircle,
   Plus,
   Sparkles,
   ThumbsDown,
@@ -263,6 +264,9 @@ export const WishTab: React.FC<WishTabProps> = ({
           const acceptedCount = roommates.filter(
             (rm) => item.responses?.[rm.id] === 'accepted',
           ).length;
+          const neutralCount = roommates.filter(
+            (rm) => item.responses?.[rm.id] === 'neutral',
+          ).length;
           const declinedCount = roommates.filter(
             (rm) => item.responses?.[rm.id] === 'declined',
           ).length;
@@ -326,7 +330,7 @@ export const WishTab: React.FC<WishTabProps> = ({
 
                     {/* 全体成员表态状态 */}
                     <div className="proposal-row-label" style={{ marginTop: 8 }}>
-                      全员表态（同意 {acceptedCount} · 不同意 {declinedCount}）：
+                      全员表态（同意 {acceptedCount} · 中立 {neutralCount} · 不同意 {declinedCount}）：
                     </div>
                     <div className="response-grid">
                       {roommates.map((rm) => {
@@ -344,9 +348,11 @@ export const WishTab: React.FC<WishTabProps> = ({
                             <span className="response-status-text">
                               {status === 'accepted'
                                 ? '同意'
-                                : status === 'declined'
-                                  ? '不同意'
-                                  : '待定'}
+                                : status === 'neutral'
+                                  ? '中立'
+                                  : status === 'declined'
+                                    ? '不同意'
+                                    : '待定'}
                             </span>
                           </div>
                         );
@@ -356,13 +362,20 @@ export const WishTab: React.FC<WishTabProps> = ({
                     {/* 当前登录用户自主表态按钮 */}
                     <div className="my-vote-bar">
                       <span className="muted-text">我的表态：</span>
-                      <div style={{ display: 'flex', gap: 6 }}>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         <button
                           type="button"
                           className={`vote-btn accept ${myResponse === 'accepted' ? 'active' : ''}`}
                           onClick={() => onRespondProposal(item.id, 'accepted')}
                         >
                           <ThumbsUp size={13} /> 同意
+                        </button>
+                        <button
+                          type="button"
+                          className={`vote-btn neutral ${myResponse === 'neutral' ? 'active' : ''}`}
+                          onClick={() => onRespondProposal(item.id, 'neutral')}
+                        >
+                          <MinusCircle size={13} /> 中立
                         </button>
                         <button
                           type="button"
