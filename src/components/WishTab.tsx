@@ -197,7 +197,7 @@ export const WishTab: React.FC<WishTabProps> = ({
 
     const initialResponses: Record<string, ProposalResponse> = {};
     roommates.forEach((rm) => {
-      initialResponses[rm.id] = rm.id === currentUserId ? 'accepted' : 'pending';
+      initialResponses[rm.id] = rm.id === currentUserId ? 'accepted' : 'neutral';
     });
 
     onAddWish({
@@ -259,16 +259,23 @@ export const WishTab: React.FC<WishTabProps> = ({
           const countdown = item.type === 'upcoming' ? getDaysDiffText(item.plannedDate) : null;
           const creator = roommates.find((r) => r.id === item.creatorId);
           const canManage = isAdmin || item.creatorId === currentUserId;
-          const myResponse: ProposalResponse = item.responses?.[currentUserId] ?? 'pending';
+          const rawMyResponse = item.responses?.[currentUserId];
+          const myResponse: ProposalResponse =
+            !rawMyResponse || rawMyResponse === 'pending' ? 'neutral' : rawMyResponse;
+
+          const getStatus = (rmId: string): ProposalResponse => {
+            const st = item.responses?.[rmId];
+            return !st || st === 'pending' ? 'neutral' : st;
+          };
 
           const acceptedCount = roommates.filter(
-            (rm) => item.responses?.[rm.id] === 'accepted',
+            (rm) => getStatus(rm.id) === 'accepted',
           ).length;
           const neutralCount = roommates.filter(
-            (rm) => item.responses?.[rm.id] === 'neutral',
+            (rm) => getStatus(rm.id) === 'neutral',
           ).length;
           const declinedCount = roommates.filter(
-            (rm) => item.responses?.[rm.id] === 'declined',
+            (rm) => getStatus(rm.id) === 'declined',
           ).length;
 
           return (
@@ -334,7 +341,7 @@ export const WishTab: React.FC<WishTabProps> = ({
                     </div>
                     <div className="response-grid">
                       {roommates.map((rm) => {
-                        const status: ProposalResponse = item.responses?.[rm.id] ?? 'pending';
+                        const status = getStatus(rm.id);
                         const isInvited = item.invitedIds.includes(rm.id);
                         return (
                           <div

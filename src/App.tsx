@@ -470,7 +470,7 @@ export default function App() {
     }
     const initialResponses: Record<string, ProposalResponse> = {};
     data.roommates.forEach((rm) => {
-      initialResponses[rm.id] = rm.id === currentUser.id ? 'accepted' : 'pending';
+      initialResponses[rm.id] = rm.id === currentUser.id ? 'accepted' : 'neutral';
     });
 
     setData((prev) => ({

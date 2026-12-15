@@ -75,10 +75,10 @@ export const DEFAULT_DATA: AppData = {
       creatorId: 'r2',
       invitedIds: ['r1', 'r2', 'r3', 'r4'],
       responses: {
-        r1: 'pending',
+        r1: 'neutral',
         r2: 'accepted',
         r3: 'accepted',
-        r4: 'pending',
+        r4: 'neutral',
       },
       supporters: ['r1', 'r2', 'r3', 'r4'],
       done: false,
@@ -95,7 +95,7 @@ export const DEFAULT_DATA: AppData = {
       creatorId: 'r3',
       invitedIds: ['r1', 'r3', 'r4'],
       responses: {
-        r1: 'pending',
+        r1: 'neutral',
         r2: 'declined',
         r3: 'accepted',
         r4: 'accepted',
