@@ -1,32 +1,63 @@
-import React, { useState } from 'react';
-import { CalendarPlus, Plus, Trash2, Users, X } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import {
+  CalendarPlus,
+  CheckCircle2,
+  FileUp,
+  Plus,
+  Trash2,
+  Upload,
+  Users,
+  X,
+} from 'lucide-react';
 import { CourseItem, DAYS_LABEL, Roommate, TIME_SLOTS } from '../types';
+import {
+  ParsedCourse,
+  buildCoursesForRoommate,
+  parsePlainTextSchedule,
+  parseScheduleFile,
+} from '../scheduleParser';
 
 interface ScheduleTabProps {
   roommates: Roommate[];
+  currentUserId: string;
   courses: CourseItem[];
   onAddCourse: (course: Omit<CourseItem, 'id'>) => void;
   onDeleteCourse: (id: string) => void;
+  onBatchImportCourses: (courses: CourseItem[], replaceMine: boolean) => void;
+  onClearMyCourses: () => void;
   onPlanActivityAtSlot: (slotDesc: string) => void;
 }
 
 export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   roommates,
+  currentUserId,
   courses,
   onAddCourse,
   onDeleteCourse,
+  onBatchImportCourses,
+  onClearMyCourses,
   onPlanActivityAtSlot,
 }) => {
   const [selectedRoommate, setSelectedRoommate] = useState<string>('all');
   const [activeCell, setActiveCell] = useState<{ day: number; slot: number } | null>(null);
 
-  const [newRoommateId, setNewRoommateId] = useState<string>(roommates[0]?.id ?? 'r1');
+  const [newRoommateId, setNewRoommateId] = useState<string>(currentUserId);
   const [courseName, setCourseName] = useState('');
   const [courseLocation, setCourseLocation] = useState('');
 
+  // 一键导入课表状态
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState('');
+  const [parsedPreview, setParsedPreview] = useState<ParsedCourse[]>([]);
+  const [replaceMine, setReplaceMine] = useState(true);
+  const [importHint, setImportHint] = useState('');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const currentUser = roommates.find((r) => r.id === currentUserId);
+
   const openCellDetail = (day: number, slot: number) => {
     setActiveCell({ day, slot });
-    setNewRoommateId(selectedRoommate === 'all' ? roommates[0]?.id ?? 'r1' : selectedRoommate);
+    setNewRoommateId(selectedRoommate === 'all' ? currentUserId : selectedRoommate);
     setCourseName('');
     setCourseLocation('');
   };
@@ -53,9 +84,55 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
     setCourseLocation('');
   };
 
+  const openImportModal = () => {
+    setImportText('');
+    setParsedPreview([]);
+    setReplaceMine(true);
+    setImportHint('');
+    setImportOpen(true);
+  };
+
+  const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = String(reader.result || '');
+      const parsed = parseScheduleFile(file.name, content);
+      setParsedPreview(parsed);
+      setImportHint(
+        parsed.length > 0
+          ? `已从「${file.name}」自动识别出 ${parsed.length} 节课`
+          : `未能从「${file.name}」识别出课程，试试复制课表文字粘贴到下方`,
+      );
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleParseText = () => {
+    const parsed = parsePlainTextSchedule(importText);
+    setParsedPreview(parsed);
+    setImportHint(
+      parsed.length > 0
+        ? `已识别出 ${parsed.length} 节课，确认无误点下方导入`
+        : '暂未识别出课程，请确保每行包含“周几”和“节次”（如：周一 1-2节 高等数学 一舍204）',
+    );
+  };
+
+  const handleConfirmImport = () => {
+    if (parsedPreview.length === 0) return;
+    const built = buildCoursesForRoommate(currentUserId, parsedPreview);
+    onBatchImportCourses(built, replaceMine);
+    setImportOpen(false);
+    setSelectedRoommate(currentUserId);
+  };
+
   const activeCellCourses = activeCell
     ? courses.filter((c) => c.day === activeCell.day && c.slot === activeCell.slot)
     : [];
+
+  const myCourseCount = courses.filter((c) => c.roommateId === currentUserId).length;
 
   return (
     <div>
@@ -81,6 +158,36 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
             {rm.avatar} {rm.name}
           </button>
         ))}
+      </div>
+
+      {/* 一键导入 & 清空工具栏 */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+        <button
+          type="button"
+          className="soft-btn primary"
+          style={{ flex: 1, justifyContent: 'center', padding: '9px 10px' }}
+          onClick={openImportModal}
+        >
+          <Upload size={14} /> 一键导入我的课表
+        </button>
+        {myCourseCount > 0 && (
+          <button
+            type="button"
+            className="soft-btn"
+            style={{ color: '#dc2626', background: '#fef2f2', padding: '9px 12px' }}
+            onClick={() => {
+              if (
+                window.confirm(
+                  `确定清空「${currentUser?.name ?? '我'}」当前的 ${myCourseCount} 节课吗？（不会影响其他室友）`,
+                )
+              ) {
+                onClearMyCourses();
+              }
+            }}
+          >
+            <Trash2 size={14} /> 清空我的
+          </button>
+        )}
       </div>
 
       {/* 绿色空闲提示 */}
@@ -166,6 +273,166 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
           ))}
         </div>
       </div>
+
+      {/* 一键导入课表抽屉 */}
+      {importOpen && (
+        <div className="modal-backdrop" onClick={() => setImportOpen(false)}>
+          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3 className="modal-title">📥 一键导入课表（{currentUser?.name}）</h3>
+              <button className="icon-btn" onClick={() => setImportOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <div
+              style={{
+                background: '#f8fafc',
+                border: '1px solid #eaedf4',
+                borderRadius: 12,
+                padding: '10px 12px',
+                fontSize: 12,
+                lineHeight: 1.65,
+                color: '#475467',
+                marginBottom: 12,
+              }}
+            >
+              <div>
+                <strong>方式 1（推荐，支持智慧东大 / 一网通 / WakeUp）</strong>：
+                在电脑打开一网通课表页按 <code>Ctrl+S</code> 保存为网页 <code>.html</code>，或从 WakeUp 课程表导出 <code>.ics</code> 日历文件，点下方直接读取！
+              </div>
+              <div style={{ marginTop: 4 }}>
+                <strong>方式 2（复制粘贴）</strong>：把课程按行粘贴到下面输入框，例如：
+                <code>周一 1-2节 高等数学 一舍204</code>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="secondary-btn"
+              style={{
+                marginBottom: 12,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
+                borderStyle: 'dashed',
+                borderColor: '#ff7a59',
+                color: '#ff7a59',
+                background: '#fff8f6',
+              }}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <FileUp size={16} /> 选择课表文件（.ics / .html / .csv / .txt）
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".ics,.html,.htm,.csv,.txt,text/calendar,text/html,text/plain"
+              style={{ display: 'none' }}
+              onChange={handleFilePick}
+            />
+
+            <div className="form-group">
+              <label className="form-label">或直接粘贴课表文字</label>
+              <textarea
+                className="form-textarea"
+                style={{ minHeight: 92 }}
+                value={importText}
+                onChange={(e) => setImportText(e.target.value)}
+                placeholder={'周一 1-2节 高等数学 一舍204\n周三 5-6节 数据结构 信息楼405\n周五 3-4节 大学英语 浑南一号楼A201'}
+              />
+              <button
+                type="button"
+                className="soft-btn primary"
+                style={{ marginTop: 6 }}
+                onClick={handleParseText}
+              >
+                智能识别上方文字
+              </button>
+            </div>
+
+            {importHint && (
+              <div
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  color: parsedPreview.length > 0 ? '#15803d' : '#b45309',
+                  background: parsedPreview.length > 0 ? '#ecfdf3' : '#fffbeb',
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  marginBottom: 10,
+                }}
+              >
+                {importHint}
+              </div>
+            )}
+
+            {parsedPreview.length > 0 && (
+              <>
+                <div
+                  style={{
+                    maxHeight: 150,
+                    overflowY: 'auto',
+                    border: '1px solid #eaedf4',
+                    borderRadius: 12,
+                    padding: 8,
+                    marginBottom: 10,
+                    background: '#fafbfe',
+                  }}
+                >
+                  {parsedPreview.map((item, idx) => (
+                    <div
+                      key={`${item.day}-${item.slot}-${idx}`}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: 12,
+                        padding: '4px 2px',
+                        borderBottom:
+                          idx === parsedPreview.length - 1 ? 'none' : '1px dashed #eaedf4',
+                      }}
+                    >
+                      <span>
+                        <strong>
+                          {DAYS_LABEL[item.day - 1]}{' '}
+                          {TIME_SLOTS.find((s) => s.id === item.slot)?.label}
+                        </strong>{' '}
+                        {item.name}
+                      </span>
+                      <span className="muted-text">{item.location}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 12,
+                    color: '#475467',
+                    marginBottom: 10,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={replaceMine}
+                    onChange={(e) => setReplaceMine(e.target.checked)}
+                  />
+                  导入时替换我当前的旧课表（不影响其他 3 位室友）
+                </label>
+
+                <button type="button" className="primary-btn" onClick={handleConfirmImport}>
+                  <CheckCircle2 size={15} style={{ verticalAlign: -2, marginRight: 5 }} />
+                  确认导入 {parsedPreview.length} 节课
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* 格子详情与加课抽屉 */}
       {activeCell && (
@@ -308,7 +575,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
                     className="form-input"
                     value={courseLocation}
                     onChange={(e) => setCourseLocation(e.target.value)}
-                    placeholder="如：一教 204"
+                    placeholder="如：一舍 204"
                   />
                 </div>
               </div>

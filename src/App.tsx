@@ -378,6 +378,27 @@ export default function App() {
     showToast('已删除课程');
   };
 
+  const handleBatchImportCourses = (imported: CourseItem[], replaceMine: boolean) => {
+    setData((prev) => {
+      const kept = replaceMine
+        ? prev.courses.filter((c) => c.roommateId !== currentUser.id)
+        : prev.courses;
+      return {
+        ...prev,
+        courses: [...kept, ...imported],
+      };
+    });
+    showToast(`已成功导入 ${imported.length} 节课 📚`);
+  };
+
+  const handleClearMyCourses = () => {
+    setData((prev) => ({
+      ...prev,
+      courses: prev.courses.filter((c) => c.roommateId !== currentUser.id),
+    }));
+    showToast('已清空我的课表');
+  };
+
   const handlePlanActivityAtSlot = (slotDesc: string) => {
     if (weeklyUsed >= data.settings.weeklyProposalLimit) {
       showToast('你本周的活动预告发起次数已用完');
@@ -528,9 +549,12 @@ export default function App() {
           {tab === 'schedule' && (
             <ScheduleTab
               roommates={data.roommates}
+              currentUserId={currentUser.id}
               courses={data.courses}
               onAddCourse={handleAddCourse}
               onDeleteCourse={handleDeleteCourse}
+              onBatchImportCourses={handleBatchImportCourses}
+              onClearMyCourses={handleClearMyCourses}
               onPlanActivityAtSlot={handlePlanActivityAtSlot}
             />
           )}
