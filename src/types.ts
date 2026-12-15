@@ -59,7 +59,9 @@ export interface DormSettings {
   dormName: string;
   slogan: string;
   weeklyProposalLimit: number; // 每人每周限定发起活动预告次数
-  ntfyTopic?: string; // 免费手机通知栏推送频道名 (ntfy.sh)
+  pushplusToken?: string; // PushPlus 微信推送 Token
+  pushplusTopic?: string; // PushPlus 一对多群组编码（不填则发给自己，填了群发四位室友）
+  ntfyTopic?: string; // 备用 ntfy 频道
 }
 
 export interface AppData {

@@ -28,7 +28,7 @@ import {
   pushCloudAppData,
   subscribeCloudUpdates,
 } from './cloudSync';
-import { sendDormPushNotification } from './notify';
+import { isWechatPushConfigured, sendWechatPushNotification } from './notify';
 import { LoginScreen } from './components/LoginScreen';
 import { DiaryTab } from './components/DiaryTab';
 import { WishTab, getStartOfThisWeekMs } from './components/WishTab';
@@ -159,15 +159,16 @@ export default function App() {
     const handleSendQuickNotice = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickMsg.trim()) return;
-    if (!data.settings.ntfyTopic) {
-      showToast('请先在「我的宿舍 → 手机通知提醒」设置频道名');
+    if (!isWechatPushConfigured(data.settings)) {
+      showToast('请先在「我的宿舍 → 微信消息提醒」填好 PushPlus Token');
       setNotifyModalOpen(false);
       setTab('dorm');
       return;
     }
     setSendingMsg(true);
-    const res = await sendDormPushNotification({
-      topic: data.settings.ntfyTopic,
+    const res = await sendWechatPushNotification({
+      token: data.settings.pushplusToken,
+      topic: data.settings.pushplusTopic,
       title: `📢 ${currentUser?.name ?? '室友'} 发来宿舍消息`,
       message: quickMsg.trim(),
     });
@@ -175,9 +176,9 @@ export default function App() {
     if (res.ok) {
       setQuickMsg('');
       setNotifyModalOpen(false);
-      showToast('已推送到全宿舍手机通知栏 🔔');
+      showToast('已推送到全宿舍微信消息 💬');
     } else {
-      showToast(`发送失败：${res.error ?? '请检查网络'}`);
+      showToast(`发送失败：${res.error ?? '请检查 Token 或网络'}`);
     }
   };
 
@@ -233,15 +234,16 @@ export default function App() {
     const handleSendQuickNotice = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickMsg.trim()) return;
-    if (!data.settings.ntfyTopic) {
-      showToast('请先在「我的宿舍 → 手机通知提醒」设置频道名');
+    if (!isWechatPushConfigured(data.settings)) {
+      showToast('请先在「我的宿舍 → 微信消息提醒」填好 PushPlus Token');
       setNotifyModalOpen(false);
       setTab('dorm');
       return;
     }
     setSendingMsg(true);
-    const res = await sendDormPushNotification({
-      topic: data.settings.ntfyTopic,
+    const res = await sendWechatPushNotification({
+      token: data.settings.pushplusToken,
+      topic: data.settings.pushplusTopic,
       title: `📢 ${currentUser?.name ?? '室友'} 发来宿舍消息`,
       message: quickMsg.trim(),
     });
@@ -249,9 +251,9 @@ export default function App() {
     if (res.ok) {
       setQuickMsg('');
       setNotifyModalOpen(false);
-      showToast('已推送到全宿舍手机通知栏 🔔');
+      showToast('已推送到全宿舍微信消息 💬');
     } else {
-      showToast(`发送失败：${res.error ?? '请检查网络'}`);
+      showToast(`发送失败：${res.error ?? '请检查 Token 或网络'}`);
     }
   };
 
@@ -321,9 +323,10 @@ export default function App() {
       createdAt: Date.now(),
     };
     setData((prev) => ({ ...prev, wishes: [newWish, ...prev.wishes] }));
-    if (item.type === 'upcoming' && data.settings.ntfyTopic) {
-      void sendDormPushNotification({
-        topic: data.settings.ntfyTopic,
+    if (item.type === 'upcoming' && isWechatPushConfigured(data.settings)) {
+      void sendWechatPushNotification({
+        token: data.settings.pushplusToken,
+        topic: data.settings.pushplusTopic,
         title: `📅 ${data.settings.dormName} · 新活动预告`,
         message: `${currentUser?.name ?? '室友'} 发起了「${item.title}」（${item.plannedDate ?? ''} ${item.plannedTime ?? ''}），快来软件里表态同意/不同意！`,
       });
@@ -391,11 +394,12 @@ export default function App() {
           : w,
       ),
     }));
-    if (data.settings.ntfyTopic) {
+    if (isWechatPushConfigured(data.settings)) {
       const targetWish = data.wishes.find((w) => w.id === wishId);
       if (targetWish) {
-        void sendDormPushNotification({
-          topic: data.settings.ntfyTopic,
+        void sendWechatPushNotification({
+          token: data.settings.pushplusToken,
+          topic: data.settings.pushplusTopic,
           title: `📅 ${data.settings.dormName} · 新活动预告`,
           message: `${currentUser?.name ?? '室友'} 把愿望「${targetWish.title}」发起了活动预告，快来表态！`,
         });
@@ -530,15 +534,16 @@ export default function App() {
   const handleSendQuickNotice = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickMsg.trim()) return;
-    if (!data.settings.ntfyTopic) {
-      showToast('请先在「我的宿舍 → 手机通知提醒」设置频道名');
+    if (!isWechatPushConfigured(data.settings)) {
+      showToast('请先在「我的宿舍 → 微信消息提醒」填好 PushPlus Token');
       setNotifyModalOpen(false);
       setTab('dorm');
       return;
     }
     setSendingMsg(true);
-    const res = await sendDormPushNotification({
-      topic: data.settings.ntfyTopic,
+    const res = await sendWechatPushNotification({
+      token: data.settings.pushplusToken,
+      topic: data.settings.pushplusTopic,
       title: `📢 ${currentUser?.name ?? '室友'} 发来宿舍消息`,
       message: quickMsg.trim(),
     });
@@ -546,9 +551,9 @@ export default function App() {
     if (res.ok) {
       setQuickMsg('');
       setNotifyModalOpen(false);
-      showToast('已推送到全宿舍手机通知栏 🔔');
+      showToast('已推送到全宿舍微信消息 💬');
     } else {
-      showToast(`发送失败：${res.error ?? '请检查网络'}`);
+      showToast(`发送失败：${res.error ?? '请检查 Token 或网络'}`);
     }
   };
 
@@ -577,10 +582,10 @@ export default function App() {
               type="button"
               className="icon-btn"
               onClick={() => setNotifyModalOpen(true)}
-              title="给全宿舍发手机通知"
+              title="给全宿舍发微信提醒"
               style={{
-                background: data.settings.ntfyTopic ? '#fff0eb' : '#f0f2f7',
-                color: data.settings.ntfyTopic ? '#ff7a59' : '#687387',
+                background: isWechatPushConfigured(data.settings) ? '#ecfdf3' : '#f0f2f7',
+                color: isWechatPushConfigured(data.settings) ? '#16a34a' : '#687387',
                 width: 34,
                 height: 34,
                 borderRadius: '50%',
@@ -728,15 +733,15 @@ export default function App() {
           <div className="modal-backdrop" onClick={() => setNotifyModalOpen(false)}>
             <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
               <div className="modal-header">
-                <h3 className="modal-title">📢 给全宿舍发手机通知</h3>
+                <h3 className="modal-title">💬 给全宿舍发微信提醒</h3>
                 <button className="icon-btn" onClick={() => setNotifyModalOpen(false)}>
                   <X size={20} />
                 </button>
               </div>
-              {!data.settings.ntfyTopic ? (
+              {!isWechatPushConfigured(data.settings) ? (
                 <div style={{ fontSize: 13, lineHeight: 1.7, color: '#475467' }}>
                   <p style={{ marginTop: 0 }}>
-                    还没有配置手机通知频道哦！先去 <strong>「我的宿舍 → 手机通知栏提醒」</strong> 生成一个宿舍专属频道名，四位室友在免费 App <code>ntfy</code> 里订阅后，就能随时互发锁屏弹窗通知啦！
+                    还没有配置微信推送哦！先去 <strong>「我的宿舍 → 微信消息提醒」</strong> 填入免费的 PushPlus Token（不用装任何新软件，微信直接收提醒）。
                   </p>
                   <button
                     type="button"
@@ -746,13 +751,13 @@ export default function App() {
                       setTab('dorm');
                     }}
                   >
-                    去开启手机通知提醒
+                    去配置微信消息提醒
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleSendQuickNotice}>
                   <div className="form-group">
-                    <label className="form-label">想对室友说什么？（将直接弹到大家手机通知栏）</label>
+                    <label className="form-label">想对室友说什么？（将直接弹到大家微信里）</label>
                     <textarea
                       className="form-textarea"
                       value={quickMsg}
@@ -763,7 +768,7 @@ export default function App() {
                   </div>
                   <button type="submit" className="primary-btn" disabled={sendingMsg}>
                     <Send size={15} style={{ verticalAlign: -2, marginRight: 6 }} />
-                    {sendingMsg ? '发送中...' : '立即推送到全宿舍手机'}
+                    {sendingMsg ? '发送中...' : '立即推送到微信'}
                   </button>
                 </form>
               )}

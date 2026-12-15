@@ -45,6 +45,8 @@ export function loadAppData(): AppData {
           parsed.settings.weeklyProposalLimit >= 1
             ? parsed.settings.weeklyProposalLimit
             : DEFAULT_DATA.settings.weeklyProposalLimit,
+        pushplusToken: parsed.settings?.pushplusToken ?? '',
+        pushplusTopic: parsed.settings?.pushplusTopic ?? '',
         ntfyTopic: parsed.settings?.ntfyTopic ?? '',
       },
       roommates,

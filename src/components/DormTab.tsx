@@ -23,7 +23,7 @@ import {
   getCloudConfig,
   saveLocalCloudConfig,
 } from '../cloudSync';
-import { generateRandomTopic, sendDormPushNotification } from '../notify';
+import { sendWechatPushNotification } from '../notify';
 import { CloudStatus } from '../App';
 
 interface DormTabProps {
@@ -81,8 +81,9 @@ export const DormTab: React.FC<DormTabProps> = ({
   const [slogan, setSlogan] = useState(data.settings.slogan);
   const [weeklyLimit, setWeeklyLimit] = useState(String(data.settings.weeklyProposalLimit));
 
-  // 通知频道表单
-  const [ntfyTopic, setNtfyTopic] = useState(data.settings.ntfyTopic || '');
+  // 微信通知表单
+  const [pushplusToken, setPushplusToken] = useState(data.settings.pushplusToken || '');
+  const [pushplusTopic, setPushplusTopic] = useState(data.settings.pushplusTopic || '');
   const [testingNotify, setTestingNotify] = useState(false);
 
   // 云端配置表单
@@ -124,7 +125,8 @@ export const DormTab: React.FC<DormTabProps> = ({
   };
 
   const openNotifyPanel = () => {
-    setNtfyTopic(data.settings.ntfyTopic || generateRandomTopic());
+    setPushplusToken(data.settings.pushplusToken || '');
+    setPushplusTopic(data.settings.pushplusTopic || '');
     setActivePanel('notify');
   };
 
@@ -178,22 +180,24 @@ export const DormTab: React.FC<DormTabProps> = ({
     e.preventDefault();
     onUpdateSettings({
       ...data.settings,
-      ntfyTopic: ntfyTopic.trim(),
+      pushplusToken: pushplusToken.trim(),
+      pushplusTopic: pushplusTopic.trim(),
     });
     setActivePanel(null);
   };
 
   const handleTestNotify = async () => {
-    const topic = ntfyTopic.trim();
-    if (!topic) return;
+    const token = pushplusToken.trim();
+    if (!token) return;
     setTestingNotify(true);
-    const res = await sendDormPushNotification({
-      topic,
-      title: `🔔 ${data.settings.dormName} 测试通知`,
-      message: `${currentUser.name} 发来一条测试提醒，看到这条说明手机通知栏推送已打通！`,
+    const res = await sendWechatPushNotification({
+      token,
+      topic: pushplusTopic.trim(),
+      title: `🔔 ${data.settings.dormName} 微信测试提醒`,
+      message: `${currentUser.name} 发来一条测试消息，看到这条说明微信提醒已经彻底打通啦！`,
     });
     setTestingNotify(false);
-    alert(res.ok ? '测试通知已发送！快看看手机顶部通知栏有没有弹窗～' : `发送失败：${res.error}`);
+    alert(res.ok ? '测试消息已发送！快看看微信有没有收到提醒～' : `发送失败：${res.error}`);
   };
 
   const handleSaveCloud = (e: React.FormEvent) => {
@@ -335,15 +339,17 @@ export const DormTab: React.FC<DormTabProps> = ({
 
         <button type="button" className="setting-row" onClick={openNotifyPanel}>
           <div className="setting-row-left">
-            <span className="setting-icon" style={{ background: '#fef3c7', color: '#d97706' }}>
+            <span className="setting-icon" style={{ background: '#ecfdf3', color: '#16a34a' }}>
               <Bell size={17} />
             </span>
             <div>
-              <div className="setting-title">手机通知栏提醒（锁屏弹窗）</div>
+              <div className="setting-title">微信消息提醒（免装新软件）</div>
               <div className="setting-desc">
-                {data.settings.ntfyTopic
-                  ? `已开启 · 频道：${data.settings.ntfyTopic}`
-                  : '未开启 · 开启后发预告/消息自动弹通知栏'}
+                {data.settings.pushplusToken
+                  ? data.settings.pushplusTopic
+                    ? `已开启全宿舍群发 · 群组：${data.settings.pushplusTopic}`
+                    : '已开启微信提醒（单人模式，填群组编码可群发4人）'
+                  : '未开启 · 1分钟配置，发预告直接弹微信消息'}
               </div>
             </div>
           </div>
@@ -575,66 +581,65 @@ export const DormTab: React.FC<DormTabProps> = ({
         </div>
       )}
 
-      {/* 抽屉 3.5：手机通知栏提醒设置 */}
+      {/* 抽屉 3.5：微信消息提醒设置 (PushPlus) */}
       {activePanel === 'notify' && (
         <div className="modal-backdrop" onClick={() => setActivePanel(null)}>
           <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3 className="modal-title">🔔 手机通知栏提醒设置</h3>
+              <h3 className="modal-title">💬 微信消息提醒设置</h3>
               <button className="icon-btn" onClick={() => setActivePanel(null)}>
                 <X size={20} />
               </button>
             </div>
             <div
               style={{
-                background: '#fffbeb',
-                border: '1px solid #fde68a',
+                background: '#ecfdf3',
+                border: '1px solid #bbf7d0',
                 borderRadius: 12,
                 padding: '10px 12px',
                 fontSize: 12,
                 lineHeight: 1.65,
-                color: '#92400e',
+                color: '#166534',
                 marginBottom: 12,
               }}
             >
-              <div><strong>怎么让 4 台手机都能锁屏收通知？</strong></div>
-              <div>1. 下面保存一个你们宿舍专属的秘密频道名（英文/数字，不要太简单）。</div>
-              <div>2. 四位室友在手机上装免费小工具 <strong>ntfy</strong>（苹果 App Store / 安卓应用商店搜索 <code>ntfy</code>）。</div>
-              <div>3. 打开 ntfy 点「+」订阅下面这个频道名，以后只要有人发活动预告或点顶部铃铛发消息，所有人手机 1 秒锁屏弹窗！</div>
+              <div><strong>1 分钟免费开通（不用装任何新软件）：</strong></div>
+              <div>1. 浏览器打开 <code>pushplus.plus</code>，用微信扫码登录，复制你的 <strong>Token</strong> 填到下面。</div>
+              <div>2. 想群发给四位室友：在 PushPlus 左侧点 <strong>「一对多推送 → 新建群组」</strong>，把生成的二维码发宿舍群让室友微信扫一下，再把<strong>群组编码</strong>填到下面即可！</div>
             </div>
 
             <form onSubmit={handleSaveNotify}>
               <div className="form-group">
-                <label className="form-label">宿舍专属通知频道名（全宿舍自动同步）</label>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <input
-                    className="form-input"
-                    value={ntfyTopic}
-                    onChange={(e) => setNtfyTopic(e.target.value)}
-                    placeholder="如：dorm-suguang-8x9k2a"
-                  />
-                  <button
-                    type="button"
-                    className="soft-btn"
-                    style={{ whiteSpace: 'nowrap' }}
-                    onClick={() => setNtfyTopic(generateRandomTopic())}
-                  >
-                    随机生成
-                  </button>
-                </div>
+                <label className="form-label">PushPlus Token *</label>
+                <input
+                  className="form-input"
+                  value={pushplusToken}
+                  onChange={(e) => setPushplusToken(e.target.value)}
+                  placeholder="粘贴从 pushplus.plus 复制的 Token"
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">群组编码（选填，填了就同时推送给 4 位室友）</label>
+                <input
+                  className="form-input"
+                  value={pushplusTopic}
+                  onChange={(e) => setPushplusTopic(e.target.value)}
+                  placeholder="例如：dorm408（不填则只推给自己测试）"
+                />
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <button
                   type="button"
                   className="secondary-btn"
-                  disabled={testingNotify || !ntfyTopic.trim()}
+                  disabled={testingNotify || !pushplusToken.trim()}
                   onClick={() => void handleTestNotify()}
                 >
-                  {testingNotify ? '发送中...' : '发一条测试通知'}
+                  {testingNotify ? '发送中...' : '发一条微信测试'}
                 </button>
                 <button type="submit" className="primary-btn" style={{ marginTop: 0 }}>
-                  保存频道
+                  保存微信提醒
                 </button>
               </div>
             </form>
